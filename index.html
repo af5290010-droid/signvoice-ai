@@ -1,0 +1,1420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="description" content="SignVoice AI: assistive sign and speech bridge for deaf, mute and speech-impaired people." />
+<meta name="theme-color" content="#030712" />
+<title>SignVoice AI · Assistive Sign &amp; Speech Bridge</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Noto+Nastaliq+Urdu:wght@400;700&family=Space+Grotesk:wght@400;600;700&display=swap" />
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          space: '#030712',
+          neon: { cyan: '#06b6d4', indigo: '#6366f1', emerald: '#10b981', sos: '#f43f5e' },
+        },
+        fontFamily: {
+          display: ['"Space Grotesk"', 'system-ui', 'sans-serif'],
+          mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+          urdu: ['"Noto Nastaliq Urdu"', 'serif'],
+        },
+      },
+    },
+  };
+</script>
+<style>
+  html {
+    color-scheme: dark;
+    background:
+      radial-gradient(circle at 10% 0%, rgba(6, 182, 212, 0.16), transparent 40%),
+      radial-gradient(circle at 90% 100%, rgba(99, 102, 241, 0.16), transparent 45%),
+      #030712;
+  }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 2px solid #22d3ee; outline-offset: 3px; }
+
+  .glass {
+    position: relative;
+    overflow: hidden;
+    --mx: 50%;
+    --my: 50%;
+    background: linear-gradient(150deg, rgba(15, 23, 42, 0.8), rgba(3, 7, 18, 0.65));
+    -webkit-backdrop-filter: blur(16px) saturate(150%);
+    backdrop-filter: blur(16px) saturate(150%);
+    border: 1px solid rgba(148, 163, 184, 0.15);
+    box-shadow: 0 18px 40px -20px rgba(0, 0, 0, 0.85);
+  }
+  .glass > * { position: relative; }
+  .glass::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    background: radial-gradient(240px circle at var(--mx) var(--my), rgba(6, 182, 212, 0.16), transparent 70%);
+  }
+  .glass:hover::before { opacity: 1; }
+
+  .cyber-grid {
+    background-image:
+      linear-gradient(rgba(6, 182, 212, 0.07) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(6, 182, 212, 0.07) 1px, transparent 1px);
+    background-size: 56px 56px;
+    -webkit-mask-image: radial-gradient(ellipse at 50% 0%, #000 30%, transparent 78%);
+    mask-image: radial-gradient(ellipse at 50% 0%, #000 30%, transparent 78%);
+    animation: drift 30s linear infinite;
+  }
+  @keyframes drift { to { background-position: 56px 56px; } }
+
+  .lift { transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.3s, border-color 0.3s; }
+  @media (hover: hover) {
+    .lift:hover {
+      transform: translateY(-4px);
+      border-color: rgba(34, 211, 238, 0.5);
+      box-shadow: 0 22px 44px -18px rgba(6, 182, 212, 0.6);
+    }
+  }
+  .lift:active { transform: scale(0.98); }
+  .reveal { animation: reveal 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; animation-delay: calc(var(--i, 0) * 60ms); }
+  @keyframes reveal { from { opacity: 0; transform: translateY(12px); } }
+
+  .btn-primary {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(120deg, #06b6d4, #6366f1);
+    box-shadow: 0 10px 30px -10px rgba(6, 182, 212, 0.7);
+    transition: transform 0.25s, box-shadow 0.25s;
+  }
+  .btn-primary::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.4) 50%, transparent 65%);
+    transform: translateX(-130%);
+    animation: shimmer 3s ease-in-out infinite;
+  }
+  @keyframes shimmer { 0% { transform: translateX(-130%); } 60%, 100% { transform: translateX(130%); } }
+  .btn-primary:hover { transform: translateY(-2px); }
+  .btn-primary:active { transform: scale(0.98); }
+  .btn-ghost {
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    background: rgba(15, 23, 42, 0.6);
+    transition: all 0.2s;
+  }
+  .btn-ghost:hover { border-color: rgba(34, 211, 238, 0.5); transform: translateY(-1px); }
+  .chip-btn {
+    border: 1px solid rgba(99, 102, 241, 0.4);
+    background: rgba(99, 102, 241, 0.1);
+    color: #c7d2fe;
+    border-radius: 999px;
+    padding: 0.4rem 0.8rem;
+    font-size: 0.85rem;
+  }
+  .chip-btn:hover { background: rgba(99, 102, 241, 0.22); }
+  .sos-btn {
+    background: linear-gradient(135deg, #f43f5e, #be123c);
+    box-shadow: 0 10px 30px -8px rgba(244, 63, 94, 0.7);
+    animation: sosPulse 2.4s ease-out infinite;
+    transition: transform 0.2s, filter 0.2s;
+  }
+  .sos-btn:hover { transform: translateY(-2px); filter: brightness(1.12); }
+  .sos-btn:active { transform: scale(0.97); }
+  @keyframes sosPulse {
+    0% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.6); }
+    70%, 100% { box-shadow: 0 0 0 16px rgba(244, 63, 94, 0); }
+  }
+  body.sos-flash::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    pointer-events: none;
+    background: radial-gradient(circle, rgba(244, 63, 94, 0.35), transparent 65%);
+    animation: flash 1.2s ease-out 2 both;
+  }
+  @keyframes flash { 0% { opacity: 0; } 30% { opacity: 1; } 100% { opacity: 0; } }
+
+  .wave-vis { display: flex; align-items: center; gap: 3px; height: 38px; width: 64px; flex-shrink: 0; }
+  .wave-vis span { width: 4px; height: 30%; border-radius: 4px; background: linear-gradient(to top, #10b981, #06b6d4); opacity: 0.4; }
+  .wave-vis.is-speaking span { opacity: 1; animation: bar 0.9s ease-in-out infinite; }
+  .wave-vis.is-speaking span:nth-child(3n+1) { animation-delay: -0.2s; }
+  .wave-vis.is-speaking span:nth-child(3n+2) { animation-delay: -0.5s; }
+  .wave-vis.is-speaking span:nth-child(3n) { animation-delay: -0.7s; }
+  @keyframes bar { 0%, 100% { height: 22%; } 50% { height: 100%; } }
+  .hud-pop { animation: hudIn 0.4s ease both; }
+  @keyframes hudIn { from { opacity: 0; transform: translateY(4px); } }
+
+  .tab-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.5rem 0.85rem;
+    border-radius: 0.75rem;
+    border: 1px solid transparent;
+    color: #94a3b8;
+    font-size: 0.875rem;
+    font-weight: 600;
+    transition: all 0.2s;
+  }
+  .tab-btn:hover { color: #e2e8f0; }
+  .mob-tab {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-height: 3.25rem;
+    border-radius: 0.9rem;
+    border: 1px solid transparent;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: #94a3b8;
+  }
+  [role="tab"][aria-selected="true"] {
+    color: #67e8f9;
+    background: rgba(6, 182, 212, 0.12);
+    border-color: rgba(6, 182, 212, 0.45);
+    box-shadow: 0 0 22px -8px rgba(6, 182, 212, 0.7);
+  }
+
+  .field {
+    border-radius: 0.875rem;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    background: rgba(2, 6, 23, 0.7);
+    padding: 0.7rem 0.9rem;
+    color: #f1f5f9;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .field:focus { border-color: rgba(34, 211, 238, 0.7); box-shadow: 0 0 0 4px rgba(34, 211, 238, 0.15); }
+  .field-label {
+    display: block;
+    margin-bottom: 0.35rem;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #94a3b8;
+  }
+  .select-ctl {
+    background: #0b1220;
+    color: #e2e8f0;
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    border-radius: 0.6rem;
+    padding: 0.35rem 0.5rem;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.75rem;
+  }
+
+  .quick-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+    min-height: 9rem;
+    padding: 1rem;
+    border-radius: 1.25rem;
+    text-align: left;
+    --tone: #06b6d4;
+  }
+  .card-icon {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 0.9rem;
+    font-size: 1.4rem;
+    background: color-mix(in srgb, var(--tone) 18%, transparent);
+    border: 1px solid color-mix(in srgb, var(--tone) 50%, transparent);
+    box-shadow: 0 0 20px -8px var(--tone);
+  }
+  .bit {
+    padding: 0.35rem 0.6rem;
+    border-radius: 0.6rem;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    color: #94a3b8;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.75rem;
+  }
+  .bit[data-on="1"] { color: #c7d2fe; border-color: rgba(99, 102, 241, 0.7); background: rgba(99, 102, 241, 0.22); }
+  #decodedCard[data-state="match"] { border-color: rgba(16, 185, 129, 0.55); }
+  #decodedCard[data-state="none"] { border-color: rgba(244, 63, 94, 0.3); }
+  #gestureMap tr[data-active="true"] { background: rgba(16, 185, 129, 0.12); }
+
+  #toast {
+    position: fixed;
+    left: 50%;
+    bottom: 7rem;
+    z-index: 70;
+    max-width: 90vw;
+    padding: 0.6rem 1rem;
+    border-radius: 0.75rem;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    background: rgba(15, 23, 42, 0.95);
+    color: #e2e8f0;
+    font: 0.75rem "JetBrains Mono", monospace;
+    pointer-events: none;
+    opacity: 0;
+    transform: translate(-50%, 12px);
+    transition: all 0.3s;
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+  #toast[data-tone="ok"] { border-color: rgba(16, 185, 129, 0.5); color: #a7f3d0; }
+  #toast[data-tone="warn"] { border-color: rgba(251, 191, 36, 0.5); color: #fde68a; }
+  #toast[data-tone="danger"] { border-color: rgba(244, 63, 94, 0.6); color: #fecdd3; }
+  @media (min-width: 1024px) { #toast { bottom: 1.5rem; } }
+
+  .sensor-note { font-family: "JetBrains Mono", monospace; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    .wave-vis.is-speaking span { height: 70%; }
+  }
+</style>
+</head>
+
+<body class="min-h-screen font-display text-slate-100 antialiased">
+<a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[80] focus:rounded-lg focus:bg-cyan-400 focus:px-4 focus:py-2 focus:font-bold focus:text-slate-950">Skip to main content</a>
+<canvas id="stars" class="pointer-events-none fixed inset-0 -z-20 h-full w-full" aria-hidden="true"></canvas>
+<div class="cyber-grid pointer-events-none fixed inset-0 -z-10" aria-hidden="true"></div>
+
+<header class="sticky top-0 z-40 px-3 pt-3 sm:px-6">
+  <div class="glass mx-auto max-w-7xl rounded-2xl p-3 shadow-[0_0_46px_-12px_rgba(6,182,212,0.4)] sm:p-4">
+    <div class="flex items-center gap-3">
+      <div class="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-cyan-400/50 bg-cyan-500/20" aria-hidden="true">📡</div>
+      <p class="mr-auto text-base font-bold sm:text-lg">SignVoice <span class="text-cyan-400">AI</span></p>
+      <nav class="hidden items-center gap-1 rounded-xl border border-white/10 bg-black/30 p-1 lg:flex" role="tablist" aria-label="Sections">
+        <button type="button" role="tab" id="desk-board" data-tab="board" aria-controls="panel-board" class="tab-btn">▦ Quick Board</button>
+        <button type="button" role="tab" id="desk-glove" data-tab="glove" aria-controls="panel-glove" class="tab-btn">🖐️ Glove Simulator</button>
+        <button type="button" role="tab" id="desk-chat" data-tab="chat" aria-controls="panel-chat" class="tab-btn">💬 Two-Way Chat</button>
+      </nav>
+      <button id="sosBtn" type="button" class="sos-btn shrink-0 rounded-xl px-4 py-2.5 text-sm font-bold text-white sm:px-5 sm:text-base">🚨 Emergency SOS</button>
+    </div>
+
+    <div class="mt-3 flex items-center gap-3 rounded-xl border border-cyan-400/20 bg-black/40 p-3">
+      <div id="waveVis" class="wave-vis" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+      <div class="min-w-0 flex-1">
+        <p class="font-mono text-[10px] uppercase tracking-[.2em] text-emerald-400">Live spoken output</p>
+        <p id="hudSentence" dir="auto" aria-live="polite" class="mt-0.5 line-clamp-2 break-words text-base font-semibold sm:text-xl">Ready. Tap any card or gesture to speak.</p>
+      </div>
+    </div>
+
+    <div class="mt-3 flex flex-wrap items-center gap-2">
+      <button id="repeatBtn" type="button" class="btn-ghost rounded-xl px-3.5 py-2 text-sm font-semibold">↻ Repeat Voice</button>
+      <label class="flex items-center gap-2 rounded-xl border border-white/10 bg-black/30 px-2.5 py-1.5 font-mono text-xs uppercase tracking-widest text-slate-300">Speed
+        <select id="rateSel" class="select-ctl" aria-label="Voice speed">
+          <option value="0.7">0.7x Slow</option>
+          <option value="0.8">0.8x Calm</option>
+          <option value="0.9">0.9x Clear</option>
+          <option value="1">1.0x Normal</option>
+          <option value="1.2">1.2x Fast</option>
+          <option value="1.4">1.4x Very fast</option>
+        </select>
+      </label>
+      <label class="flex items-center gap-2 rounded-xl border border-white/10 bg-black/30 px-2.5 py-1.5 font-mono text-xs uppercase tracking-widest text-slate-300">Pitch
+        <select id="pitchSel" class="select-ctl" aria-label="Voice pitch">
+          <option value="0.8">0.8 Deep</option>
+          <option value="1">1.0 Natural</option>
+          <option value="1.2">1.2 Bright</option>
+          <option value="1.4">1.4 High</option>
+        </select>
+      </label>
+      <div class="ml-auto flex flex-wrap gap-2">
+        <span id="badgeVoice"></span>
+        <span id="badgeMic"></span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="mx-auto max-w-7xl px-4 pb-32 pt-6 sm:px-6 lg:pb-16">
+
+  <!-- Tab 1: Quick Voice Board -->
+  <section id="panel-board" role="tabpanel" aria-labelledby="desk-board" class="space-y-6">
+    <div>
+      <p class="font-mono text-xs uppercase tracking-[.25em] text-cyan-400">Module 01 · Voice board</p>
+      <h2 class="mt-1 text-2xl font-bold sm:text-3xl">Quick Voice Board</h2>
+      <p class="mt-1 text-slate-400">One tap speaks a full, clear sentence.</p>
+    </div>
+    <div id="baseGrid" class="grid grid-cols-2 gap-3 md:grid-cols-4"></div>
+    <div class="grid gap-4 lg:grid-cols-5">
+      <form id="customForm" class="glass rounded-3xl p-5 lg:col-span-2" novalidate>
+        <h3 class="text-lg font-bold">Custom Phrase Builder</h3>
+        <div class="mt-4 space-y-4">
+          <div>
+            <label for="cEmoji" class="field-label">Emoji</label>
+            <input id="cEmoji" type="text" maxlength="16" autocomplete="off" placeholder="💬" class="field w-24 text-center text-2xl" />
+          </div>
+          <div>
+            <label for="cLabel" class="field-label">Card label</label>
+            <input id="cLabel" type="text" maxlength="24" autocomplete="off" placeholder="e.g. Need Medicine" class="field w-full" />
+          </div>
+          <div>
+            <label for="cSentence" class="field-label">Spoken sentence</label>
+            <textarea id="cSentence" rows="3" maxlength="160" placeholder="e.g. I need my medicine, please." class="field w-full resize-none"></textarea>
+          </div>
+          <p id="customMsg" class="min-h-[1.25rem] text-sm" aria-live="polite"></p>
+          <button type="submit" class="btn-primary w-full rounded-xl px-5 py-3 font-bold text-white">Save card</button>
+        </div>
+      </form>
+      <div class="glass rounded-3xl p-5 lg:col-span-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-lg font-bold">My Custom Cards</h3>
+          <span id="customCount" class="font-mono text-xs text-slate-400">0/12</span>
+        </div>
+        <div id="customList" class="mt-4 grid gap-3 sm:grid-cols-2"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Tab 2: Smart Flex-Sensor Glove -->
+  <section id="panel-glove" role="tabpanel" aria-labelledby="desk-glove" hidden class="space-y-6">
+    <div>
+      <p class="font-mono text-xs uppercase tracking-[.25em] text-indigo-300">Module 02 · Hardware bridge</p>
+      <h2 class="mt-1 text-2xl font-bold sm:text-3xl">Smart Flex-Sensor Glove</h2>
+      <p class="mt-1 text-slate-400">Four flex sensors on Arduino pins A0 to A3. Move the sliders or tap a preset.</p>
+    </div>
+    <div class="grid gap-4 lg:grid-cols-5">
+      <div class="glass rounded-3xl p-5 lg:col-span-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-lg font-bold">Live telemetry</h3>
+          <code id="serialLine" class="sensor-note text-xs text-cyan-300"></code>
+        </div>
+        <div id="fingers" class="mt-5 space-y-5"></div>
+        <div class="mt-6 flex flex-wrap items-center gap-3">
+          <button id="resetGlove" type="button" class="btn-ghost rounded-xl px-4 py-2.5 text-sm font-semibold">↻ Reset glove</button>
+          <label class="ml-auto flex items-center gap-2 text-sm">
+            <input id="autoSpeak" type="checkbox" class="h-5 w-5 accent-cyan-400" />
+            Auto-speak decoded gestures
+          </label>
+        </div>
+      </div>
+      <div class="space-y-4 lg:col-span-2">
+        <div class="glass rounded-3xl p-5">
+          <h3 class="text-lg font-bold">Gesture presets</h3>
+          <p class="mt-1 text-sm text-slate-400">One tap sets the sensors and speaks.</p>
+          <div id="presets" class="mt-4 grid grid-cols-2 gap-2.5"></div>
+        </div>
+        <div id="decodedCard" class="glass rounded-3xl p-5" data-state="none">
+          <p class="font-mono text-[10px] uppercase tracking-[.2em] text-slate-400">Decoded gesture</p>
+          <p id="decodedName" class="mt-2 text-2xl font-bold"></p>
+          <div id="bitChips" class="mt-3 flex flex-wrap gap-2"></div>
+          <p id="decodedText" class="mt-3 text-base text-slate-200"></p>
+          <div class="mt-4 h-2 overflow-hidden rounded-full bg-white/10">
+            <div id="holdBar" class="h-full rounded-full bg-emerald-400" style="width:0%"></div>
+          </div>
+          <p class="mt-2 font-mono text-[10px] uppercase tracking-widest text-slate-500">Hold steady for 0.7 s to speak</p>
+        </div>
+      </div>
+    </div>
+    <div class="grid gap-4 lg:grid-cols-2">
+      <div class="glass rounded-3xl p-5">
+        <h3 class="text-lg font-bold">Gesture map</h3>
+        <p class="mt-1 text-sm text-slate-400">1 = bent (55% or more), 0 = straight. Order: Thumb, Index, Middle, Ring.</p>
+        <div id="gestureMap" class="mt-4 overflow-x-auto"></div>
+      </div>
+      <div class="glass rounded-3xl p-5">
+        <h3 class="text-lg font-bold">Sensor event log</h3>
+        <p class="mt-1 text-sm text-slate-400">Last 8 decoded gestures this session.</p>
+        <ol id="gloveLog" class="mt-4 space-y-2 font-mono text-xs"></ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- Tab 3: Two-Way Chat Bridge -->
+  <section id="panel-chat" role="tabpanel" aria-labelledby="desk-chat" hidden class="space-y-6">
+    <div>
+      <p class="font-mono text-xs uppercase tracking-[.25em] text-emerald-400">Module 03 · Two-way bridge</p>
+      <h2 class="mt-1 text-2xl font-bold sm:text-3xl">Two-Way Chat Bridge</h2>
+      <p class="mt-1 text-slate-400">Mute users type and speak. Deaf users read what the other person says.</p>
+    </div>
+    <div class="grid gap-4 lg:grid-cols-5">
+      <form id="typeForm" class="glass flex flex-col gap-4 rounded-3xl p-5 lg:col-span-2">
+        <div>
+          <h3 class="text-lg font-bold">Type to Speak</h3>
+          <p class="mt-1 text-sm text-slate-400">Enter speaks. Shift + Enter adds a new line.</p>
+        </div>
+        <label for="typeInput" class="sr-only">Message to speak aloud</label>
+        <textarea id="typeInput" rows="4" maxlength="240" placeholder="Type your message here…" class="field w-full resize-none text-lg"></textarea>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" class="chip-btn" data-quick="Can you repeat that, please?">Repeat, please?</button>
+          <button type="button" class="chip-btn" data-quick="Please speak slowly.">Speak slowly</button>
+          <button type="button" class="chip-btn" data-quick="Please write it down.">Write it down</button>
+        </div>
+        <div class="flex items-center justify-between gap-3">
+          <p id="typeMsg" class="min-h-[1.25rem] text-sm" aria-live="polite"></p>
+          <button type="submit" class="btn-primary shrink-0 rounded-xl px-5 py-3 font-bold text-white">Speak aloud</button>
+        </div>
+      </form>
+
+      <div class="glass flex flex-col gap-4 rounded-3xl p-5 lg:col-span-3">
+        <div>
+          <h3 class="text-lg font-bold">Live Voice-to-Text Listener</h3>
+          <p class="mt-1 text-sm text-slate-400">Shows the other person's words as large text.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-3">
+          <button id="micToggle" type="button" aria-pressed="false" class="btn-primary rounded-xl px-5 py-3 font-bold text-white">
+            <span id="micToggleLabel">Start listening</span>
+          </button>
+          <label class="flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-slate-300">Language
+            <select id="micLang" class="select-ctl" aria-label="Listening language">
+              <option value="en-US">English (US)</option>
+              <option value="en-PK">English (Pakistan)</option>
+              <option value="ur-PK">Urdu (Pakistan)</option>
+            </select>
+          </label>
+        </div>
+        <div class="rounded-xl border border-white/10 bg-black/30 p-3">
+          <p id="micMessage" role="status" aria-live="polite" class="text-sm">Press Start listening, then allow the microphone when your browser asks.</p>
+        </div>
+        <div class="rounded-xl border border-cyan-400/20 bg-black/40 p-4">
+          <p class="font-mono text-[10px] uppercase tracking-widest text-cyan-400">Live transcript</p>
+          <p id="liveText" dir="auto" class="mt-1 min-h-[2rem] text-lg italic text-slate-300">Waiting for speech…</p>
+        </div>
+        <form id="manualForm" class="flex gap-2">
+          <label for="manualIn" class="sr-only">Type what the other person said</label>
+          <input id="manualIn" type="text" maxlength="240" autocomplete="off" placeholder="Mic not working? Type what they said…" class="field flex-1" />
+          <button type="submit" class="btn-ghost shrink-0 rounded-xl px-4 font-semibold">Add</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="glass rounded-3xl p-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h3 class="text-lg font-bold">Conversation</h3>
+        <div class="flex items-center gap-3">
+          <span id="chatCount" class="font-mono text-xs text-slate-400">0 messages</span>
+          <button id="chatClear" type="button" class="btn-ghost rounded-lg px-3 py-1.5 text-xs font-semibold">Clear</button>
+        </div>
+      </div>
+      <div id="chatLog" role="log" aria-live="polite" aria-label="Conversation messages" class="mt-4 flex h-80 flex-col gap-3 overflow-y-auto rounded-2xl border border-white/5 bg-black/30 p-3 sm:h-96"></div>
+    </div>
+  </section>
+</main>
+
+<footer class="mx-auto max-w-7xl px-4 pb-32 pt-10 text-center lg:pb-12">
+  <p class="glass inline-block rounded-full px-5 py-2.5 font-mono text-xs text-slate-300">Built with ❤️ by Anees Fatima • SignVoice AI v1.0</p>
+  <p class="mt-3 font-mono text-[10px] text-slate-500">All data stays on this device.</p>
+</footer>
+
+<nav class="fixed inset-x-0 bottom-0 z-50 px-3 pt-2 lg:hidden" style="padding-bottom: max(0.75rem, env(safe-area-inset-bottom));" aria-label="Mobile sections">
+  <div class="glass mx-auto grid max-w-md grid-cols-3 gap-1 rounded-2xl p-1.5" role="tablist" aria-label="Sections">
+    <button type="button" role="tab" data-tab="board" aria-controls="panel-board" class="mob-tab"><span aria-hidden="true">▦</span><span>Board</span></button>
+    <button type="button" role="tab" data-tab="glove" aria-controls="panel-glove" class="mob-tab"><span aria-hidden="true">🖐️</span><span>Glove</span></button>
+    <button type="button" role="tab" data-tab="chat" aria-controls="panel-chat" class="mob-tab"><span aria-hidden="true">💬</span><span>Chat</span></button>
+  </div>
+</nav>
+
+<div id="toast" role="status" aria-live="polite" data-tone="info"></div>
+<p id="sosAlert" class="sr-only" role="alert"></p>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ---------- 1. Config and data ---------- */
+  const SOS_TEXT = 'Emergency! Please help me immediately!';
+  const MAX_RAW = 1023;
+  const STRAIGHT_RAW = 80;
+  const BENT_RAW = 820;
+  const HOLD_MS = 700;
+  const MAX_CUSTOM = 12;
+  const MAX_CHAT = 60;
+  const RATES = [0.7, 0.8, 0.9, 1, 1.2, 1.4];
+  const PITCHES = [0.8, 1, 1.2, 1.4];
+  const TABS = ['board', 'glove', 'chat'];
+  const KEYS = {
+    rate: 'sv.rate', pitch: 'sv.pitch', custom: 'sv.custom', chat: 'sv.chat',
+    tab: 'sv.tab', auto: 'sv.autoSpeak', glove: 'sv.glove', mic: 'sv.micLang',
+  };
+
+  const BASE_CARDS = [
+    { id: 'water', emoji: '💧', label: 'Need Water', text: 'I need some water, please.', tone: '#06b6d4', wide: true },
+    { id: 'food', emoji: '🍽️', label: 'Need Food', text: 'I am hungry. I need some food, please.', tone: '#10b981' },
+    { id: 'washroom', emoji: '🚻', label: 'Washroom', text: 'Excuse me, I need to use the washroom, please.', tone: '#22d3ee' },
+    { id: 'doctor', emoji: '🩺', label: 'Call Doctor', text: 'Please call a doctor. I need medical help.', tone: '#818cf8', wide: true },
+    { id: 'salam', emoji: '👋', label: 'Assalam-o-Alaikum', urdu: 'السلام علیکم', text: 'Assalam-o-Alaikum. Peace be upon you.', tone: '#10b981' },
+    { id: 'thanks', emoji: '🙏', label: 'Thank You', text: 'Thank you very much for your help.', tone: '#a5b4fc' },
+    { id: 'yes', emoji: '👍', label: 'Yes / Agree', text: 'Yes, I agree.', tone: '#10b981', wide: true },
+    { id: 'no', emoji: '🛑', label: 'No / Stop', text: 'No, please stop.', tone: '#f43f5e', wide: true },
+  ];
+
+  // Pattern order: Thumb, Index, Middle, Ring. "1" = bent, "0" = straight.
+  const FINGERS = [
+    { key: 'thumb', name: 'Thumb', pin: 'A0' },
+    { key: 'index', name: 'Index', pin: 'A1' },
+    { key: 'middle', name: 'Middle', pin: 'A2' },
+    { key: 'ring', name: 'Ring', pin: 'A3' },
+  ];
+
+  const GESTURES = [
+    { id: 'open', pattern: '0000', emoji: '🖐️', name: 'Open Hand', text: 'Hello. I am ready to communicate.', preset: true },
+    { id: 'water', pattern: '0100', emoji: '💧', name: 'Water', text: 'I need some water, please.', preset: true },
+    { id: 'food', pattern: '0010', emoji: '🍽️', name: 'Food', text: 'I need some food, please.', preset: true },
+    { id: 'doctor', pattern: '1000', emoji: '🩺', name: 'Doctor', text: 'Please call a doctor.', preset: true },
+    { id: 'washroom', pattern: '1100', emoji: '🚻', name: 'Washroom', text: 'I need to use the washroom, please.', preset: true },
+    { id: 'sos', pattern: '1111', emoji: '✊', name: 'Emergency Fist', text: SOS_TEXT, preset: true },
+    { id: 'thanks', pattern: '0011', emoji: '🙏', name: 'Thank You', text: 'Thank you very much.' },
+    { id: 'stop', pattern: '0111', emoji: '🛑', name: 'No / Stop', text: 'No, please stop.' },
+  ];
+
+  const BADGE = {
+    emerald: 'border-emerald-400/50 bg-emerald-400/10 text-emerald-300',
+    warn: 'border-amber-400/50 bg-amber-400/10 text-amber-300',
+    danger: 'border-rose-500/60 bg-rose-500/10 text-rose-300',
+    muted: 'border-slate-500/40 bg-white/5 text-slate-300',
+  };
+  const TONE = { ok: 'text-emerald-300', warn: 'text-amber-300', danger: 'text-rose-300', info: 'text-slate-300' };
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+
+  /* ---------- 2. State ---------- */
+  const state = {
+    rate: 0.9,
+    pitch: 1,
+    tab: 'board',
+    autoSpeak: true,
+    raw: { thumb: STRAIGHT_RAW, index: STRAIGHT_RAW, middle: STRAIGHT_RAW, ring: STRAIGHT_RAW },
+    custom: [],
+    chat: [],
+    log: [],
+    lastSpoken: '',
+    lastPattern: '',
+    committed: '',
+    holdTimer: 0,
+    armed: '',
+    armTimer: 0,
+  };
+  const mic = { rec: null, on: false, blocked: false, timer: 0 };
+
+  /* ---------- 3. Helpers ---------- */
+  const $ = (selector) => document.querySelector(selector);
+  const $$ = (selector) => Array.from(document.querySelectorAll(selector));
+  const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const isStr = (v, max) => typeof v === 'string' && v.length > 0 && v.length <= max;
+
+  // Builds DOM nodes. User text goes through textContent, never innerHTML.
+  function el(tag, attrs, ...kids) {
+    const node = document.createElement(tag);
+    Object.entries(attrs || {}).forEach(([key, value]) => {
+      if (value === null || value === undefined || value === false) return;
+      if (key === 'text') node.textContent = String(value);
+      else node.setAttribute(key, value === true ? '' : String(value));
+    });
+    kids.forEach((kid) => {
+      if (kid === null || kid === undefined || kid === false) return;
+      node.append(kid instanceof Node ? kid : String(kid));
+    });
+    return node;
+  }
+
+  // Safe localStorage wrapper: a blocked or corrupt store never crashes the app.
+  const store = {
+    get(key, fallback) {
+      try {
+        const raw = window.localStorage.getItem(key);
+        return raw === null ? fallback : JSON.parse(raw);
+      } catch (err) {
+        return fallback;
+      }
+    },
+    set(key, value) {
+      try {
+        window.localStorage.setItem(key, JSON.stringify(value));
+      } catch (err) {
+        toast('Storage is blocked, so changes last only until you reload.', 'warn');
+      }
+    },
+  };
+
+  let toastTimer = 0;
+  function toast(message, tone = 'info') {
+    const node = $('#toast');
+    node.textContent = message;
+    node.dataset.tone = tone;
+    node.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => node.classList.remove('show'), 2800);
+  }
+
+  function setBadge(selector, text, tone) {
+    const node = $(selector);
+    node.className = `rounded-full border px-2.5 py-1 font-mono text-[10px] uppercase tracking-widest ${BADGE[tone] || BADGE.muted}`;
+    node.textContent = text;
+  }
+
+  function setMsg(selector, text, tone) {
+    const node = $(selector);
+    node.className = `min-h-[1.25rem] text-sm ${TONE[tone] || TONE.info}`;
+    node.textContent = text;
+  }
+
+  // First tap asks for confirmation; a second tap within 3 seconds runs the action.
+  function arm(key, message, action) {
+    clearTimeout(state.armTimer);
+    if (state.armed === key) {
+      state.armed = '';
+      action();
+      return;
+    }
+    state.armed = key;
+    state.armTimer = setTimeout(() => { state.armed = ''; }, 3000);
+    toast(message, 'warn');
+  }
+
+  /* ---------- 4. Loading saved state ---------- */
+  function loadState() {
+    const rate = store.get(KEYS.rate, 0.9);
+    const pitch = store.get(KEYS.pitch, 1);
+    state.rate = RATES.includes(rate) ? rate : 0.9;
+    state.pitch = PITCHES.includes(pitch) ? pitch : 1;
+    state.autoSpeak = store.get(KEYS.auto, true) !== false;
+    const tab = store.get(KEYS.tab, 'board');
+    state.tab = TABS.includes(tab) ? tab : 'board';
+
+    const rawCustom = store.get(KEYS.custom, []);
+    state.custom = (Array.isArray(rawCustom) ? rawCustom : [])
+      .filter((c) => c && isStr(c.id, 60) && isStr(c.label, 24) && isStr(c.sentence, 160) && typeof c.emoji === 'string')
+      .slice(0, MAX_CUSTOM)
+      .map((c) => ({ id: c.id, emoji: c.emoji.slice(0, 16) || '💬', label: c.label, sentence: c.sentence }));
+
+    const rawChat = store.get(KEYS.chat, []);
+    state.chat = (Array.isArray(rawChat) ? rawChat : [])
+      .filter((m) => m && (m.from === 'me' || m.from === 'them') && isStr(m.text, 500) && Number.isFinite(m.time))
+      .slice(-MAX_CHAT);
+
+    const glove = store.get(KEYS.glove, {}) || {};
+    FINGERS.forEach((f) => {
+      const v = Number(glove[f.key]);
+      state.raw[f.key] = Number.isFinite(v) ? Math.round(clamp(v, 0, MAX_RAW)) : STRAIGHT_RAW;
+    });
+  }
+
+  /* ---------- 5. Speech output ---------- */
+  const synthOK = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
+  let voices = [];
+  let current = null;
+  let speechTimer = 0;
+
+  function loadVoices() {
+    if (synthOK) voices = window.speechSynthesis.getVoices() || [];
+  }
+
+  function pickVoice(lang) {
+    const wanted = lang.toLowerCase();
+    const base = wanted.split('-')[0];
+    const pool = voices.filter((v) => (v.lang || '').toLowerCase().startsWith(base));
+    return pool.find((v) => v.lang.toLowerCase() === wanted && /natural|google|microsoft/i.test(v.name))
+      || pool.find((v) => v.lang.toLowerCase() === wanted)
+      || pool[0]
+      || null;
+  }
+
+  function setWave(on) {
+    $('#waveVis').classList.toggle('is-speaking', on);
+    setBadge('#badgeVoice', on ? '● Speaking' : '● Voice idle', on ? 'emerald' : 'muted');
+  }
+
+  function setHud(text) {
+    const node = $('#hudSentence');
+    node.textContent = text;
+    node.classList.remove('hud-pop');
+    void node.offsetWidth;
+    node.classList.add('hud-pop');
+  }
+
+  function speak(text) {
+    const clean = String(text).replace(/\s+/g, ' ').trim();
+    if (!clean) return false;
+    state.lastSpoken = clean;
+    setHud(clean);
+
+    if (!synthOK) {
+      setBadge('#badgeVoice', 'Voice unavailable', 'warn');
+      toast('Voice is not supported here. Use Chrome or Edge.', 'warn');
+      return false;
+    }
+
+    const lang = /[\u0600-\u06FF]/.test(clean) ? 'ur-PK' : 'en-US';
+    const utter = new SpeechSynthesisUtterance(clean);
+    utter.lang = lang;
+    const voice = pickVoice(lang);
+    if (voice) utter.voice = voice;
+    else if (lang !== 'en-US') toast(`No ${lang} voice on this device. Install one in system settings.`, 'warn');
+    utter.rate = state.rate;
+    utter.pitch = state.pitch;
+
+    const finish = () => {
+      if (current !== utter) return;
+      current = null;
+      clearTimeout(speechTimer);
+      setWave(false);
+    };
+    utter.onend = finish;
+    utter.onerror = (event) => {
+      if (event.error !== 'interrupted' && event.error !== 'canceled') {
+        toast('Speech could not play. Check the volume.', 'warn');
+      }
+      finish();
+    };
+
+    window.speechSynthesis.cancel();
+    current = utter;
+    setWave(true);
+    clearTimeout(speechTimer);
+    // Safety timer keeps the wave in sync even if the browser never fires onend.
+    speechTimer = setTimeout(finish, Math.max(3000, (clean.length * 120) / state.rate) + 1500);
+    // Chrome can drop a speak() issued in the same tick as cancel(), so defer slightly.
+    setTimeout(() => {
+      if (current === utter) window.speechSynthesis.speak(utter);
+    }, 60);
+    return true;
+  }
+
+  function repeatVoice() {
+    if (state.lastSpoken) speak(state.lastSpoken);
+    else toast('Nothing spoken yet. Tap a card first.');
+  }
+
+  function triggerSOS() {
+    speak(SOS_TEXT);
+    const body = document.body;
+    body.classList.remove('sos-flash');
+    void body.offsetWidth;
+    body.classList.add('sos-flash');
+    setTimeout(() => body.classList.remove('sos-flash'), 2600);
+    const alert = $('#sosAlert');
+    alert.textContent = '';
+    setTimeout(() => { alert.textContent = SOS_TEXT; }, 50);
+    toast('Emergency message is being spoken.', 'danger');
+  }
+
+  /* ---------- 6. Quick Voice Board ---------- */
+  function renderBoard() {
+    $('#baseGrid').replaceChildren(...BASE_CARDS.map((card, i) => el('button', {
+      type: 'button',
+      class: `quick-card glass lift reveal${card.wide ? ' md:col-span-2' : ''}`,
+      style: `--tone:${card.tone};--i:${i}`,
+      'data-speak': card.text,
+    },
+      el('span', { class: 'card-icon', 'aria-hidden': 'true', text: card.emoji }),
+      el('span', { class: 'block text-lg font-bold leading-tight', text: card.label }),
+      card.urdu ? el('span', { class: 'block font-urdu text-xl', dir: 'rtl', lang: 'ur', text: card.urdu }) : null,
+      el('span', { class: 'block font-mono text-[11px] leading-snug text-slate-400', text: card.text }),
+      el('span', { class: 'mt-auto font-mono text-[10px] tracking-[.2em]', style: 'color:var(--tone)', text: '🔊 SPEAK' }))));
+  }
+
+  function renderCustom() {
+    const list = $('#customList');
+    if (!state.custom.length) {
+      list.replaceChildren(el('p', {
+        class: 'col-span-full rounded-2xl border border-dashed border-white/15 p-6 text-center text-sm text-slate-500',
+        text: 'No custom cards yet. Create your first phrase on the left.',
+      }));
+    } else {
+      list.replaceChildren(...state.custom.map((item) => el('article', {
+        class: 'glass lift rounded-2xl p-4',
+        style: '--tone:#22d3ee',
+      },
+        el('div', { class: 'flex items-start gap-3' },
+          el('span', { class: 'grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-cyan-400/10 text-2xl', 'aria-hidden': 'true', text: item.emoji }),
+          el('div', { class: 'min-w-0' },
+            el('h4', { class: 'truncate font-bold', text: item.label }),
+            el('p', { class: 'mt-1 line-clamp-2 text-sm text-slate-400', text: item.sentence }))),
+        el('div', { class: 'mt-3 flex gap-2' },
+          el('button', { type: 'button', class: 'btn-primary flex-1 rounded-lg px-3 py-2 text-sm font-bold text-white', 'data-speak': item.sentence, text: '🔊 Speak' }),
+          el('button', {
+            type: 'button',
+            class: 'btn-ghost rounded-lg px-3 py-2 text-sm font-semibold text-rose-300',
+            'data-delete': item.id,
+            'aria-label': `Delete ${item.label} card`,
+            text: '🗑️ Delete',
+          })))));
+    }
+    $('#customCount').textContent = `${state.custom.length}/${MAX_CUSTOM}`;
+  }
+
+  function deleteCustom(id) {
+    const item = state.custom.find((c) => c.id === id);
+    state.custom = state.custom.filter((c) => c.id !== id);
+    store.set(KEYS.custom, state.custom);
+    renderCustom();
+    if (item) toast(`"${item.label}" removed.`);
+  }
+
+  function onCustomSubmit(event) {
+    event.preventDefault();
+    const emoji = $('#cEmoji').value.trim() || '💬';
+    const label = $('#cLabel').value.trim().replace(/\s+/g, ' ');
+    const sentence = $('#cSentence').value.trim().replace(/\s+/g, ' ');
+
+    let error = '';
+    if (!label || !sentence) error = 'Add both a card label and a spoken sentence.';
+    else if (emoji.length > 16) error = 'Use one emoji, for example 💧.';
+    else if (state.custom.length >= MAX_CUSTOM) error = `Maximum ${MAX_CUSTOM} custom cards. Delete one first.`;
+    else if (state.custom.some((c) => c.label.toLowerCase() === label.toLowerCase())) error = 'A card with this label already exists.';
+
+    if (error) {
+      setMsg('#customMsg', error, 'warn');
+      return;
+    }
+    state.custom.push({ id: uid(), emoji, label, sentence });
+    store.set(KEYS.custom, state.custom);
+    event.currentTarget.reset();
+    renderCustom();
+    setMsg('#customMsg', `Saved "${label}". Tap Speak on its card to test it.`, 'ok');
+    toast('Custom card saved.', 'ok');
+  }
+
+  /* ---------- 7. Glove simulator ---------- */
+  const isBent = (raw) => raw / MAX_RAW >= 0.55;
+  const patternNow = () => FINGERS.map((f) => (isBent(state.raw[f.key]) ? '1' : '0')).join('');
+  const findGesture = (pattern) => GESTURES.find((g) => g.pattern === pattern) || null;
+
+  function saveGlove() {
+    store.set(KEYS.glove, state.raw);
+  }
+
+  function buildFingers() {
+    $('#fingers').replaceChildren(...FINGERS.map((f) => el('div', {},
+      el('div', { class: 'flex items-center justify-between text-sm' },
+        el('b', {}, `${f.name} `, el('span', { class: 'font-mono text-[10px] text-slate-400', text: f.pin })),
+        el('span', { class: 'font-mono' },
+          el('span', { 'data-pct': f.key, text: '0%' }), ' · ',
+          el('span', { 'data-status': f.key, text: 'STRAIGHT' }))),
+      el('div', { class: 'relative mt-2 h-2 overflow-hidden rounded-full bg-white/10' },
+        el('div', {
+          'data-bar': f.key,
+          class: 'h-full rounded-full bg-gradient-to-r from-emerald-400 via-cyan-400 to-indigo-500 transition-[width] duration-150',
+          style: 'width:0%',
+        }),
+        el('span', { class: 'absolute inset-y-0 w-px bg-white/60', style: 'left:55%', 'aria-hidden': 'true' })),
+      el('input', {
+        type: 'range',
+        min: '0',
+        max: String(MAX_RAW),
+        step: '1',
+        'data-finger': f.key,
+        class: 'mt-2 w-full accent-cyan-400',
+        'aria-label': `${f.name} flex sensor, pin ${f.pin}`,
+      }))));
+    $$('input[data-finger]').forEach((input) => input.addEventListener('input', onSlider));
+  }
+
+  function renderGlove() {
+    FINGERS.forEach((f) => {
+      const raw = state.raw[f.key];
+      const pct = Math.round((raw / MAX_RAW) * 100);
+      const bent = isBent(raw);
+      $(`input[data-finger="${f.key}"]`).value = String(raw);
+      $(`[data-pct="${f.key}"]`).textContent = `${pct}%`;
+      const status = $(`[data-status="${f.key}"]`);
+      status.textContent = bent ? 'BENT' : 'STRAIGHT';
+      status.className = bent ? 'text-indigo-300' : 'text-emerald-400';
+      $(`[data-bar="${f.key}"]`).style.width = `${pct}%`;
+    });
+    $('#serialLine').textContent = FINGERS
+      .map((f, i) => `A${i}:${String(state.raw[f.key]).padStart(4, '0')}`)
+      .join('  ');
+  }
+
+  function buildPresets() {
+    $('#presets').replaceChildren(...GESTURES.filter((g) => g.preset).map((g) => el('button', {
+      type: 'button',
+      class: 'lift glass rounded-2xl p-3 text-left',
+      'data-preset': g.id,
+    },
+      el('span', { class: 'block text-2xl', 'aria-hidden': 'true', text: g.emoji }),
+      el('span', { class: 'mt-1 block text-sm font-bold', text: g.name }),
+      el('span', { class: 'block font-mono text-[10px] text-slate-400', text: g.pattern }))));
+  }
+
+  function buildGestureMap() {
+    const head = el('tr', { class: 'font-mono text-[10px] uppercase tracking-widest text-slate-500' },
+      el('th', { class: 'py-2 text-left font-normal', text: 'Gesture' }),
+      ...FINGERS.map((f) => el('th', { class: 'px-2 py-2 font-normal', text: f.name })));
+    const rows = GESTURES.map((g) => el('tr', { 'data-gesture': g.id, 'data-active': 'false', class: 'border-t border-white/5' },
+      el('td', { class: 'py-2 font-semibold', text: `${g.emoji} ${g.name}` }),
+      ...g.pattern.split('').map((bit) => el('td', { class: 'px-2 py-2 text-center font-mono', text: bit }))));
+    $('#gestureMap').replaceChildren(el('table', { class: 'w-full min-w-[320px] text-sm' },
+      el('thead', {}, head),
+      el('tbody', {}, ...rows)));
+  }
+
+  function renderDecoded(pattern, gesture) {
+    $('#decodedCard').dataset.state = gesture ? 'match' : 'none';
+    $('#decodedName').textContent = gesture ? `${gesture.emoji} ${gesture.name}` : 'Unknown pattern';
+    $('#decodedText').textContent = gesture
+      ? `Phrase: "${gesture.text}"`
+      : `Pattern ${pattern} is not mapped yet. Bend a finger past 55% or tap a preset.`;
+    $('#bitChips').replaceChildren(...FINGERS.map((f, i) =>
+      el('span', { class: 'bit', 'data-on': pattern[i], text: `${f.name} ${pattern[i]}` })));
+    $$('#gestureMap tr[data-gesture]').forEach((row) => {
+      row.dataset.active = String(Boolean(gesture) && row.dataset.gesture === gesture.id);
+    });
+  }
+
+  function setHoldBar(run) {
+    const bar = $('#holdBar');
+    bar.style.transition = 'none';
+    bar.style.width = '0%';
+    if (!run) return;
+    void bar.offsetWidth;
+    bar.style.transition = `width ${HOLD_MS}ms linear`;
+    bar.style.width = '100%';
+  }
+
+  function logGesture(gesture) {
+    state.log = [{ label: `${gesture.emoji} ${gesture.name}`, time: Date.now() }, ...state.log].slice(0, 8);
+    renderLog();
+  }
+
+  function renderLog() {
+    const list = $('#gloveLog');
+    if (!state.log.length) {
+      list.replaceChildren(el('li', { class: 'text-slate-500', text: 'No gestures decoded yet.' }));
+      return;
+    }
+    list.replaceChildren(...state.log.map((entry) => el('li',
+      { class: 'flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/30 px-3 py-2' },
+      el('span', { text: entry.label }),
+      el('time', { class: 'text-slate-500', text: new Date(entry.time).toLocaleTimeString() }))));
+  }
+
+  // Speaks a decoded pattern once, after it stays steady for HOLD_MS.
+  function commit(gesture) {
+    state.holdTimer = 0;
+    if (state.lastPattern !== gesture.pattern || state.committed === gesture.pattern) return;
+    state.committed = gesture.pattern;
+    setHoldBar(false);
+    logGesture(gesture);
+    if (gesture.id === 'sos') triggerSOS();
+    else if (state.autoSpeak) speak(gesture.text);
+  }
+
+  function evaluateGlove() {
+    const pattern = patternNow();
+    const gesture = findGesture(pattern);
+    renderDecoded(pattern, gesture);
+    if (pattern === state.lastPattern) return;
+
+    state.lastPattern = pattern;
+    state.committed = '';
+    clearTimeout(state.holdTimer);
+    setHoldBar(false);
+    if (!gesture) return;
+    setHoldBar(true);
+    state.holdTimer = setTimeout(() => commit(gesture), HOLD_MS);
+  }
+
+  function onSlider(event) {
+    const key = event.target.dataset.finger;
+    state.raw[key] = Number(event.target.value);
+    saveGlove();
+    renderGlove();
+    evaluateGlove();
+  }
+
+  // Presets set the sensors and speak right away, regardless of auto-speak.
+  function applyPreset(id) {
+    const gesture = GESTURES.find((g) => g.id === id);
+    if (!gesture) return;
+    FINGERS.forEach((f, i) => { state.raw[f.key] = gesture.pattern[i] === '1' ? BENT_RAW : STRAIGHT_RAW; });
+    saveGlove();
+    clearTimeout(state.holdTimer);
+    setHoldBar(false);
+    state.lastPattern = gesture.pattern;
+    state.committed = gesture.pattern;
+    renderGlove();
+    renderDecoded(gesture.pattern, gesture);
+    logGesture(gesture);
+    if (gesture.id === 'sos') triggerSOS();
+    else speak(gesture.text);
+  }
+
+  // Reset is silent: it moves the sensors without speaking.
+  function resetGlove() {
+    FINGERS.forEach((f) => { state.raw[f.key] = STRAIGHT_RAW; });
+    saveGlove();
+    clearTimeout(state.holdTimer);
+    setHoldBar(false);
+    state.lastPattern = '0000';
+    state.committed = '0000';
+    renderGlove();
+    renderDecoded('0000', findGesture('0000'));
+    toast('Glove reset. All sensors straight.', 'ok');
+  }
+
+  /* ---------- 8. Two-way chat ---------- */
+  function chatBubble(msg) {
+    const mine = msg.from === 'me';
+    return el('div', { class: `flex ${mine ? 'justify-end' : 'justify-start'}` },
+      el('div', { class: `max-w-[85%] rounded-2xl border px-4 py-2.5 ${mine ? 'border-cyan-400/40 bg-cyan-400/10' : 'border-indigo-400/40 bg-indigo-400/10'}` },
+        el('p', {
+          class: 'font-mono text-[10px] uppercase tracking-widest text-slate-400',
+          text: `${mine ? 'You' : 'Other person'} · ${new Date(msg.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
+        }),
+        el('p', { class: 'mt-1 break-words text-lg leading-snug', dir: 'auto', text: msg.text })));
+  }
+
+  function renderChat() {
+    const log = $('#chatLog');
+    if (!state.chat.length) {
+      log.replaceChildren(el('p', { class: 'm-auto text-center text-sm text-slate-500', text: 'No messages yet. Type to speak, or start the listener.' }));
+    } else {
+      log.replaceChildren(...state.chat.map((msg) => chatBubble(msg)));
+    }
+    const n = state.chat.length;
+    $('#chatCount').textContent = `${n} message${n === 1 ? '' : 's'}`;
+    log.scrollTop = log.scrollHeight;
+  }
+
+  function addChat(from, text) {
+    const clean = String(text).replace(/\s+/g, ' ').trim().slice(0, 500);
+    if (!clean) return;
+    state.chat = [...state.chat, { from, text: clean, time: Date.now() }].slice(-MAX_CHAT);
+    store.set(KEYS.chat, state.chat);
+    renderChat();
+  }
+
+  function clearChat() {
+    state.chat = [];
+    store.set(KEYS.chat, state.chat);
+    renderChat();
+    toast('Conversation cleared.');
+  }
+
+  function onTypeSubmit(event) {
+    event.preventDefault();
+    const input = $('#typeInput');
+    const text = input.value.trim();
+    if (!text) {
+      setMsg('#typeMsg', 'Type a message first.', 'warn');
+      input.focus();
+      return;
+    }
+    const spoke = speak(text);
+    addChat('me', text);
+    input.value = '';
+    if (spoke) setMsg('#typeMsg', 'Spoken aloud and saved to the conversation.', 'ok');
+    else setMsg('#typeMsg', 'Voice is not available here. Your text was saved to the conversation.', 'warn');
+    input.focus();
+  }
+
+  function onManualSubmit(event) {
+    event.preventDefault();
+    const input = $('#manualIn');
+    addChat('them', input.value);
+    input.value = '';
+    input.focus();
+  }
+
+  function setMic(on) {
+    mic.on = on;
+    $('#micToggle').setAttribute('aria-pressed', String(on));
+    $('#micToggleLabel').textContent = on ? 'Stop listening' : 'Start listening';
+    if (on) setBadge('#badgeMic', '● Listening', 'emerald');
+    else if (mic.blocked) setBadge('#badgeMic', 'Mic blocked', 'danger');
+    else if (!SR) setBadge('#badgeMic', 'Mic unsupported', 'warn');
+    else setBadge('#badgeMic', 'Mic idle', 'muted');
+  }
+
+  const MIC_ERRORS = {
+    'not-allowed': ['Microphone is blocked. Click the lock icon in the address bar, allow the microphone, then press Start. You can still type below.', 'danger'],
+    'service-not-allowed': ['Microphone is blocked. Allow it in the browser settings, then press Start. You can still type below.', 'danger'],
+    'audio-capture': ['No microphone was found. Connect one and press Start, or type below.', 'warn'],
+    network: ['Speech recognition needs an internet connection. Connect and press Start again, or type below.', 'warn'],
+    'language-not-supported': ['This language is not supported in this browser. Choose another language.', 'warn'],
+  };
+
+  function startMic() {
+    if (!SR) {
+      setMic(false);
+      setMsg('#micMessage', 'Live listening needs Chrome or Edge. Type what the other person says below.', 'warn');
+      return;
+    }
+    mic.blocked = false;
+    const rec = new SR();
+    rec.continuous = true;
+    rec.interimResults = true;
+    rec.lang = $('#micLang').value;
+
+    rec.onstart = () => setMsg('#micMessage', 'Listening. Speak normally. Words appear below and in the conversation.', 'ok');
+
+    rec.onresult = (event) => {
+      let interim = '';
+      for (let i = event.resultIndex; i < event.results.length; i += 1) {
+        const result = event.results[i];
+        const text = result[0] ? result[0].transcript : '';
+        if (result.isFinal) addChat('them', text);
+        else interim += text;
+      }
+      $('#liveText').textContent = interim.trim() || 'Waiting for speech…';
+    };
+
+    rec.onerror = (event) => {
+      if (event.error === 'no-speech' || event.error === 'aborted') return;
+      const [text, tone] = MIC_ERRORS[event.error] || [`Listening stopped (${event.error}). Press Start to try again.`, 'warn'];
+      mic.on = false;
+      if (event.error === 'not-allowed' || event.error === 'service-not-allowed') mic.blocked = true;
+      setMic(false);
+      setMsg('#micMessage', text, tone);
+    };
+
+    rec.onend = () => {
+      if (mic.rec !== rec) return;
+      if (mic.on) {
+        // Chrome ends sessions after silence, so restart quietly while the user wants to listen.
+        clearTimeout(mic.timer);
+        mic.timer = setTimeout(() => {
+          if (mic.on && mic.rec === rec) {
+            try { rec.start(); } catch (err) { /* already running */ }
+          }
+        }, 300);
+      } else {
+        setMic(false);
+      }
+    };
+
+    mic.rec = rec;
+    setMic(true);
+    try {
+      rec.start();
+    } catch (err) {
+      /* already running */
+    }
+  }
+
+  function stopMic() {
+    mic.on = false;
+    clearTimeout(mic.timer);
+    if (mic.rec) {
+      try { mic.rec.stop(); } catch (err) { /* already stopped */ }
+    }
+    setMic(false);
+    setMsg('#micMessage', 'Listening stopped. Press Start to listen again.', 'info');
+  }
+
+  /* ---------- 9. Tabs and events ---------- */
+  function setTab(name, focus = false) {
+    const tab = TABS.includes(name) ? name : 'board';
+    state.tab = tab;
+    store.set(KEYS.tab, tab);
+    TABS.forEach((t) => { $(`#panel-${t}`).hidden = t !== tab; });
+    $$('[role="tab"]').forEach((btn) => {
+      const on = btn.dataset.tab === tab;
+      btn.setAttribute('aria-selected', String(on));
+      btn.tabIndex = on ? 0 : -1;
+      if (on && focus) btn.focus();
+    });
+  }
+
+  function onTabKey(event) {
+    const keys = ['ArrowRight', 'ArrowLeft', 'Home', 'End'];
+    if (!keys.includes(event.key)) return;
+    const list = Array.from(event.currentTarget.parentElement.querySelectorAll('[role="tab"]'));
+    const index = list.indexOf(event.currentTarget);
+    let next = index;
+    if (event.key === 'Home') next = 0;
+    else if (event.key === 'End') next = list.length - 1;
+    else next = (index + (event.key === 'ArrowRight' ? 1 : -1) + list.length) % list.length;
+    event.preventDefault();
+    setTab(list[next].dataset.tab, true);
+  }
+
+  function onClick(event) {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+
+    const speakEl = target.closest('[data-speak]');
+    if (speakEl) {
+      speak(speakEl.dataset.speak);
+      return;
+    }
+    const tabEl = target.closest('[data-tab]');
+    if (tabEl) {
+      setTab(tabEl.dataset.tab);
+      return;
+    }
+    const presetEl = target.closest('[data-preset]');
+    if (presetEl) {
+      applyPreset(presetEl.dataset.preset);
+      return;
+    }
+    const quickEl = target.closest('[data-quick]');
+    if (quickEl) {
+      const text = quickEl.dataset.quick;
+      speak(text);
+      addChat('me', text);
+      return;
+    }
+    const delEl = target.closest('[data-delete]');
+    if (delEl) {
+      const id = delEl.dataset.delete;
+      arm(`del:${id}`, 'Tap Delete again within 3 seconds to remove this card.', () => deleteCustom(id));
+    }
+  }
+
+  // Mouse-only spotlight glow on glass cards.
+  function onPointerMove(event) {
+    if (event.pointerType !== 'mouse') return;
+    const target = event.target;
+    const card = target instanceof Element ? target.closest('.glass') : null;
+    if (!card) return;
+    const rect = card.getBoundingClientRect();
+    card.style.setProperty('--mx', `${event.clientX - rect.left}px`);
+    card.style.setProperty('--my', `${event.clientY - rect.top}px`);
+  }
+
+  function bindEvents() {
+    $('#sosBtn').addEventListener('click', triggerSOS);
+    $('#repeatBtn').addEventListener('click', repeatVoice);
+
+    $('#rateSel').addEventListener('change', (event) => {
+      const value = Number(event.target.value);
+      state.rate = RATES.includes(value) ? value : 0.9;
+      store.set(KEYS.rate, state.rate);
+    });
+    $('#pitchSel').addEventListener('change', (event) => {
+      const value = Number(event.target.value);
+      state.pitch = PITCHES.includes(value) ? value : 1;
+      store.set(KEYS.pitch, state.pitch);
+    });
+
+    $('#customForm').addEventListener('submit', onCustomSubmit);
+    $('#resetGlove').addEventListener('click', resetGlove);
+    $('#autoSpeak').addEventListener('change', (event) => {
+      state.autoSpeak = event.target.checked;
+      store.set(KEYS.auto, state.autoSpeak);
+    });
+
+    $('#typeForm').addEventListener('submit', onTypeSubmit);
+    $('#typeInput').addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+        event.preventDefault();
+        $('#typeForm').requestSubmit();
+      }
+    });
+
+    $('#micToggle').addEventListener('click', () => (mic.on ? stopMic() : startMic()));
+    $('#micLang').addEventListener('change', (event) => {
+      store.set(KEYS.mic, event.target.value);
+      if (mic.on) {
+        stopMic();
+        startMic();
+      }
+    });
+    $('#manualForm').addEventListener('submit', onManualSubmit);
+    $('#chatClear').addEventListener('click', () => arm('chat', 'Tap Clear again within 3 seconds to erase the conversation.', clearChat));
+
+    $$('[role="tab"]').forEach((tab) => tab.addEventListener('keydown', onTabKey));
+    document.addEventListener('click', onClick);
+    document.addEventListener('pointermove', onPointerMove, { passive: true });
+  }
+
+  /* ---------- 10. Starfield background ---------- */
+  function startStars() {
+    const canvas = $('#stars');
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let stars = [];
+
+    function size() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = window.innerWidth * dpr;
+      canvas.height = window.innerHeight * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const count = Math.min(160, Math.round((window.innerWidth * window.innerHeight) / 10000));
+      stars = Array.from({ length: count }, () => ({
+        x: Math.random() * window.innerWidth,
+        y: Math.random() * window.innerHeight,
+        r: Math.random() * 1.2 + 0.3,
+        v: Math.random() * 0.15 + 0.02,
+        p: Math.random() * Math.PI * 2,
+      }));
+    }
+
+    function draw(time) {
+      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      stars.forEach((s) => {
+        if (!still) {
+          s.y += s.v;
+          if (s.y > window.innerHeight) {
+            s.y = 0;
+            s.x = Math.random() * window.innerWidth;
+          }
+        }
+        const alpha = still ? 0.6 : 0.4 + Math.sin(time * 0.0015 + s.p) * 0.3;
+        ctx.fillStyle = `rgba(186, 230, 253, ${alpha.toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    function loop(time) {
+      draw(time);
+      requestAnimationFrame(loop);
+    }
+
+    size();
+    if (still) draw(0);
+    else requestAnimationFrame(loop);
+    window.addEventListener('resize', () => {
+      size();
+      if (still) draw(0);
+    }, { passive: true });
+  }
+
+  /* ---------- 11. Init ---------- */
+  function init() {
+    loadState();
+    $('#rateSel').value = String(state.rate);
+    $('#pitchSel').value = String(state.pitch);
+    $('#autoSpeak').checked = state.autoSpeak;
+    const savedMic = store.get(KEYS.mic, 'en-US');
+    if (['en-US', 'en-PK', 'ur-PK'].includes(savedMic)) $('#micLang').value = savedMic;
+
+    buildFingers();
+    buildPresets();
+    buildGestureMap();
+    renderBoard();
+    renderCustom();
+    renderChat();
+    renderLog();
+    renderGlove();
+
+    // Show the saved pose without speaking it on load.
+    state.lastPattern = patternNow();
+    state.committed = state.lastPattern;
+    renderDecoded(state.lastPattern, findGesture(state.lastPattern));
+
+    bindEvents();
+    setTab(state.tab);
+
+    if (synthOK) {
+      loadVoices();
+      window.speechSynthesis.onvoiceschanged = loadVoices;
+      setBadge('#badgeVoice', '● Voice idle', 'muted');
+    } else {
+      setBadge('#badgeVoice', 'Voice unavailable', 'warn');
+    }
+
+    setMic(false);
+    if (!SR) setMsg('#micMessage', 'Live listening needs Chrome or Edge. Type what the other person says below.', 'warn');
+    startStars();
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>

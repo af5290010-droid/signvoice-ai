@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="description" content="SignVoice Jarvis: voice to text and text to voice for deaf and mute users." />
+<meta name="theme-color" content="#030712" />
+<title>SignVoice · Jarvis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Space+Grotesk:wght@500;700&display=swap" />
+<style>
+  :root {
+    --bg: #030712;
+    --cyan: #22d3ee;
+    --indigo: #818cf8;
+    --emerald: #10b981;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --edge: rgba(148, 163, 184, 0.18);
+    --neu-base: #0b1220;
+    --neu-dark: #010309;
+    --neu-light: #0b1830;
+  }
+  * { box-sizing: border-box; }
+  html { color-scheme: dark; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    padding: 16px;
+    color: var(--text);
+    font-family: "Space Grotesk", system-ui, sans-serif;
+    background:
+      radial-gradient(900px 500px at 10% -10%, rgba(6, 182, 212, 0.18), transparent 60%),
+      radial-gradient(800px 500px at 110% 110%, rgba(99, 102, 241, 0.2), transparent 60%),
+      var(--bg);
+  }
+  :focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .wrap { max-width: 1180px; margin: 0 auto; display: grid; gap: 16px; }
+  @media (min-width: 900px) { .wrap { grid-template-columns: 320px 1fr; } }
+
+  .glass {
+    background: linear-gradient(150deg, rgba(15, 23, 42, 0.78), rgba(3, 7, 18, 0.6));
+    -webkit-backdrop-filter: blur(16px) saturate(140%);
+    backdrop-filter: blur(16px) saturate(140%);
+    border: 1px solid var(--edge);
+    border-radius: 20px;
+    padding: 18px;
+    box-shadow: 0 20px 40px -20px #000, inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  }
+  .head { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+  .title { font-size: 22px; font-weight: 700; letter-spacing: 0.12em; }
+  .title span { color: var(--cyan); }
+  .status { font-family: "JetBrains Mono", monospace; font-size: 12px; letter-spacing: 0.2em; color: var(--muted); }
+
+  .side { display: flex; flex-direction: column; gap: 14px; }
+  .reactor { width: 100%; max-width: 300px; margin: 0 auto; aspect-ratio: 1 / 1; }
+  .reactor canvas { width: 100%; height: 100%; display: block; }
+  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  .main { display: flex; flex-direction: column; gap: 6px; min-height: 340px; }
+  h2 { margin: 0 0 6px; font-size: 22px; }
+  .muted { color: var(--muted); margin: 0 0 10px; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin: 10px 0; }
+  label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+
+  .neu {
+    background: var(--neu-base);
+    color: var(--text);
+    border: 0;
+    border-radius: 16px;
+    padding: 12px 16px;
+    font: inherit;
+    font-size: 15px;
+    cursor: pointer;
+    box-shadow: 6px 6px 14px var(--neu-dark), -6px -6px 14px var(--neu-light);
+    transition: transform 0.15s, box-shadow 0.2s, color 0.2s;
+  }
+  .neu:hover { transform: translateY(-1px); color: #fff; }
+  .neu:active, .neu[aria-pressed="true"] {
+    color: var(--cyan);
+    box-shadow: inset 4px 4px 10px var(--neu-dark), inset -4px -4px 10px var(--neu-light);
+  }
+  .sos {
+    border: 0;
+    border-radius: 16px;
+    padding: 12px 18px;
+    font: inherit;
+    font-weight: 700;
+    color: #fff;
+    cursor: pointer;
+    background: linear-gradient(135deg, #f43f5e, #be123c);
+    box-shadow: 0 0 24px -6px rgba(244, 63, 94, 0.8);
+  }
+  .sos:hover { filter: brightness(1.1); }
+
+  textarea, select {
+    background: #0b1220;
+    color: var(--text);
+    border: 1px solid var(--edge);
+    border-radius: 12px;
+    padding: 10px;
+    font: inherit;
+  }
+  textarea { width: 100%; min-height: 110px; resize: vertical; font-size: 18px; }
+  input[type="range"] { accent-color: var(--cyan); }
+  .live { min-height: 64px; margin: 8px 0 0; font-size: 20px; line-height: 1.4; word-break: break-word; }
+  .msg { min-height: 20px; margin: 8px 0 0; font-size: 14px; color: var(--muted); }
+  .msg.ok { color: #a7f3d0; }
+  .msg.warn { color: #fde68a; }
+  .msg.danger { color: #fecdd3; }
+
+  .log-wrap { grid-column: 1 / -1; }
+  .log-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .log { height: 260px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+  .bubble { border-radius: 14px; padding: 10px 12px; border: 1px solid var(--edge); background: rgba(2, 6, 23, 0.6); }
+  .bubble.voice { border-color: rgba(16, 185, 129, 0.45); }
+  .bubble.text { border-color: rgba(129, 140, 248, 0.5); }
+  .bubble small { font-family: "JetBrains Mono", monospace; font-size: 11px; color: var(--muted); }
+  .bubble-text { margin: 6px 0 0; font-size: 17px; word-break: break-word; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+
+<body>
+<a href="#main" class="sr-only">Skip to main content</a>
+
+<div class="wrap" id="main">
+  <header class="glass head">
+    <div>
+      <div class="title">SIGNVOICE <span>JARVIS</span></div>
+      <div class="status" id="state" aria-live="polite">READY</div>
+    </div>
+    <button class="sos" id="sos" type="button" aria-label="Emergency SOS. Speaks: Emergency! Please help me immediately!">🚨 Emergency SOS</button>
+  </header>
+
+  <aside class="glass side">
+    <div class="reactor"><canvas id="core" aria-hidden="true"></canvas></div>
+    <div class="modes" role="group" aria-label="Choose mode">
+      <button class="neu" type="button" data-mode="v2t">🎙️ Voice → Text</button>
+      <button class="neu" type="button" data-mode="t2v">⌨️ Text → Voice</button>
+      <button class="neu" type="button" data-mode="s2v">🤟 Sign → Voice</button>
+      <button class="neu" type="button" data-mode="v2s">🔤 Voice → Sign</button>
+    </div>
+  </aside>
+
+  <section class="glass main">
+    <div id="panel-v2t">
+      <h2>Awaz ko text mein badlein</h2>
+      <p class="muted">Jo bola jaye, woh screen par likha aayega. Deaf aur hard-of-hearing users ke liye.</p>
+      <div class="row">
+        <label for="v2tLang">Zubaan
+          <select id="v2tLang">
+            <option value="en-US">English</option>
+            <option value="ur-PK">Urdu</option>
+            <option value="tr-TR">Turkish</option>
+          </select>
+        </label>
+        <button class="neu" id="micBtn" type="button" aria-pressed="false">Start listening</button>
+      </div>
+      <p class="live" id="liveText" dir="auto">Start dabayein, phir bolna shuru karein.</p>
+      <p class="msg" id="v2tMsg" role="status"></p>
+    </div>
+
+    <div id="panel-t2v" hidden>
+      <h2>Text ko awaz mein badlein</h2>
+      <p class="muted">Mute users ke liye. Jo likhein, woh awaz mein bolega.</p>
+      <label for="t2vInput" class="sr-only">Jo bolna hai</label>
+      <textarea id="t2vInput" maxlength="240" placeholder="Yahan likhein… (Ctrl + Enter se bolega)"></textarea>
+      <div class="row">
+        <label for="t2vLang">Zubaan
+          <select id="t2vLang">
+            <option value="en-US">English</option>
+            <option value="ur-PK">Urdu</option>
+            <option value="tr-TR">Turkish</option>
+          </select>
+        </label>
+        <label for="rate">Speed
+          <input id="rate" type="range" min="0.6" max="1.4" step="0.1" value="0.9" />
+        </label>
+        <button class="neu" id="speakBtn" type="button">🔊 Bolo</button>
+      </div>
+      <div class="row" role="group" aria-label="Fori jumle">
+        <button class="neu" type="button" data-phrase="I need some water, please.">Water</button>
+        <button class="neu" type="button" data-phrase="Please call a doctor.">Doctor</button>
+        <button class="neu" type="button" data-phrase="Thank you very much.">Thank you</button>
+        <button class="neu" type="button" data-phrase="No, please stop.">Stop</button>
+      </div>
+      <p class="msg" id="t2vMsg" role="status"></p>
+    </div>
+
+    <div id="panel-soon" hidden>
+      <h2 id="soonTitle"></h2>
+      <p class="muted" id="soonText"></p>
+    </div>
+  </section>
+
+  <section class="glass log-wrap" aria-labelledby="logTitle">
+    <div class="log-head">
+      <h2 id="logTitle">Transcript</h2>
+      <button class="neu" id="clearLog" type="button">Clear</button>
+    </div>
+    <div class="log" id="log" role="log" aria-live="polite" aria-label="Conversation transcript"></div>
+  </section>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ---------- Config ---------- */
+  const LANGS = { 'en-US': 'English', 'ur-PK': 'Urdu', 'tr-TR': 'Turkish' };
+  const SOS_TEXT = 'Emergency! Please help me immediately!';
+  const LOG_KEY = 'sv.jarvis.log';
+  const MAX_LOG = 50;
+  const STATE_LABEL = { idle: 'READY', listening: 'LISTENING', speaking: 'SPEAKING' };
+  const COLOR = { idle: '#818cf8', listening: '#22d3ee', speaking: '#10b981' };
+  const SOON = {
+    s2v: ['Sign → Voice (Chunk 2)', 'Webcam se A-Z letters pehchan kar awaz mein badlein ga. Ye agle chunk mein aayega.'],
+    v2s: ['Voice → Sign (Chunk 3)', 'Bole gaye lafz ko letters mein tod kar sign animation dikhaye ga. Ye agle chunk mein aayega.'],
+  };
+  const LISTEN_ERRORS = {
+    'not-allowed': 'Microphone block hai. Address bar ke lock icon se mic allow karein, phir Start dabayein. Likh kar bhi text bana sakte hain.',
+    'service-not-allowed': 'Microphone block hai. Browser settings mein mic allow karein.',
+    'audio-capture': 'Mic nahi mila. Mic connect karke dobara Start dabayein.',
+    network: 'Speech recognition ke liye internet chahiye.',
+    'language-not-supported': 'Ye zubaan is browser mein support nahi hoti.',
+  };
+
+  const $ = (sel) => document.querySelector(sel);
+  const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  const synthOK = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
+
+  const reactor = { state: 'idle' };
+  const listen = { rec: null, on: false, blocked: false, timer: 0 };
+  let log = [];
+
+  /* ---------- Transcript storage (safe) ---------- */
+  function loadLog() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(LOG_KEY) || '[]');
+      log = Array.isArray(raw)
+        ? raw.filter((e) => e && (e.src === 'voice' || e.src === 'text') && typeof e.text === 'string' && Number.isFinite(e.t)).slice(-MAX_LOG)
+        : [];
+    } catch (err) {
+      log = [];
+    }
+  }
+
+  function saveLog() {
+    try {
+      localStorage.setItem(LOG_KEY, JSON.stringify(log));
+    } catch (err) {
+      /* Storage blocked: the page keeps working, the log just is not saved. */
+    }
+  }
+
+  function addEntry(src, text, lang) {
+    const clean = String(text).replace(/\s+/g, ' ').trim();
+    if (!clean) return;
+    log = [...log, { src, text: clean.slice(0, 500), lang, t: Date.now() }].slice(-MAX_LOG);
+    saveLog();
+    renderLog();
+  }
+
+  function entryNode(entry) {
+    const card = document.createElement('div');
+    card.className = `bubble ${entry.src}`;
+    const meta = document.createElement('small');
+    const who = entry.src === 'voice' ? 'Awaz → Text' : 'Text → Awaz';
+    const time = new Date(entry.t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    meta.textContent = `${who} · ${LANGS[entry.lang] || entry.lang || ''} · ${time}`;
+    const p = document.createElement('p');
+    p.className = 'bubble-text';
+    p.dir = 'auto';
+    p.textContent = entry.text;
+    card.append(meta, p);
+    return card;
+  }
+
+  function renderLog() {
+    const box = $('#log');
+    if (!log.length) {
+      const empty = document.createElement('p');
+      empty.className = 'msg';
+      empty.textContent = 'Abhi koi entry nahi. Mic start karein, ya text likh kar Bolo dabayein.';
+      box.replaceChildren(empty);
+    } else {
+      box.replaceChildren(...log.map(entryNode));
+    }
+    box.scrollTop = box.scrollHeight;
+  }
+
+  /* ---------- Reactor state and animation ---------- */
+  function setReactor(state) {
+    reactor.state = state;
+    $('#state').textContent = STATE_LABEL[state];
+  }
+
+  const canvas = $('#core');
+  const ctx = canvas.getContext('2d');
+  let box = 0;
+
+  function fitCanvas() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    box = canvas.clientWidth;
+    canvas.width = box * dpr;
+    canvas.height = box * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function drawReactor(time) {
+    const t = still ? 0 : time;
+    const c = box / 2;
+    const color = COLOR[reactor.state];
+    const pulse = still || reactor.state === 'idle' ? 0.5 : 0.5 + Math.sin(t / 160) * 0.5;
+    ctx.clearRect(0, 0, box, box);
+
+    const glow = ctx.createRadialGradient(c, c, 0, c, c, c);
+    glow.addColorStop(0, `${color}66`);
+    glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(c, c, c, 0, Math.PI * 2);
+    ctx.fill();
+
+    for (let i = 0; i < 4; i += 1) {
+      const radius = c * (0.42 + i * 0.14);
+      const dir = i % 2 === 0 ? 1 : -1;
+      const start = t * 0.0006 * (i + 1) * dir + i * 1.3;
+      ctx.beginPath();
+      ctx.arc(c, c, radius, start, start + Math.PI * (0.9 + i * 0.25));
+      ctx.strokeStyle = color;
+      ctx.globalAlpha = 0.35 + pulse * 0.4;
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+
+    ctx.beginPath();
+    ctx.arc(c, c, c * (0.16 + pulse * 0.03), 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 24;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+  }
+
+  function loop(time) {
+    drawReactor(time);
+    requestAnimationFrame(loop);
+  }
+
+  /* ---------- Voice → Text ---------- */
+  function setMsg(sel, text, tone = '') {
+    const node = $(sel);
+    node.className = `msg ${tone}`.trim();
+    node.textContent = text;
+  }
+
+  function setListenUI(on) {
+    const btn = $('#micBtn');
+    btn.setAttribute('aria-pressed', String(on));
+    btn.textContent = on ? 'Stop' : 'Start listening';
+    if (!on) $('#liveText').textContent = 'Start dabayein, phir bolna shuru karein.';
+  }
+
+  function startListening() {
+    if (!SR) {
+      setMsg('#v2tMsg', 'Live listening Chrome ya Edge mein chalti hai. Likh kar bhi text bana sakte hain.', 'warn');
+      return;
+    }
+    const rec = new SR();
+    rec.lang = $('#v2tLang').value;
+    rec.continuous = true;
+    rec.interimResults = true;
+
+    rec.onstart = () => {
+      setReactor('listening');
+      setMsg('#v2tMsg', 'Sun raha hoon. Aram se bolein.', 'ok');
+    };
+
+    rec.onresult = (event) => {
+      let interim = '';
+      for (let i = event.resultIndex; i < event.results.length; i += 1) {
+        const result = event.results[i];
+        const text = result[0] ? result[0].transcript : '';
+        if (result.isFinal) addEntry('voice', text, rec.lang);
+        else interim += text;
+      }
+      $('#liveText').textContent = interim.trim() || 'Sun raha hoon…';
+    };
+
+    rec.onerror = (event) => {
+      if (event.error === 'no-speech' || event.error === 'aborted') return;
+      listen.on = false;
+      if (event.error === 'not-allowed' || event.error === 'service-not-allowed') listen.blocked = true;
+      const message = LISTEN_ERRORS[event.error] || `Ruk gaya (${event.error}). Dobara Start dabayein.`;
+      setMsg('#v2tMsg', message, listen.blocked ? 'danger' : 'warn');
+      setListenUI(false);
+    };
+
+    rec.onend = () => {
+      if (listen.rec !== rec) return;
+      if (listen.on) {
+        // Chrome ends sessions after silence, so restart while the user still wants to listen.
+        clearTimeout(listen.timer);
+        listen.timer = setTimeout(() => {
+          if (listen.on && listen.rec === rec) {
+            try { rec.start(); } catch (err) { /* already running */ }
+          }
+        }, 300);
+      } else {
+        setListenUI(false);
+        setReactor('idle');
+      }
+    };
+
+    listen.rec = rec;
+    listen.on = true;
+    listen.blocked = false;
+    setListenUI(true);
+    try {
+      rec.start();
+    } catch (err) {
+      /* already running */
+    }
+  }
+
+  function stopListening() {
+    listen.on = false;
+    clearTimeout(listen.timer);
+    if (listen.rec) {
+      try { listen.rec.stop(); } catch (err) { /* already stopped */ }
+    }
+    setListenUI(false);
+    setReactor('idle');
+  }
+
+  /* ---------- Text → Voice ---------- */
+  function pickVoice(voices, lang) {
+    const base = lang.split('-')[0].toLowerCase();
+    return voices.find((v) => v.lang.toLowerCase() === lang.toLowerCase())
+      || voices.find((v) => v.lang.toLowerCase().startsWith(base))
+      || null;
+  }
+
+  function speak(text, lang = $('#t2vLang').value) {
+    const clean = String(text).replace(/\s+/g, ' ').trim();
+    if (!clean) {
+      setMsg('#t2vMsg', 'Pehle kuch likhein.', 'warn');
+      return;
+    }
+    if (!synthOK) {
+      setMsg('#t2vMsg', 'Ye browser awaz nahi bolta. Chrome ya Edge use karein.', 'warn');
+      return;
+    }
+
+    const utter = new SpeechSynthesisUtterance(clean);
+    utter.lang = lang;
+    utter.rate = Number($('#rate').value) || 0.9;
+
+    const voices = window.speechSynthesis.getVoices();
+    const voice = pickVoice(voices, lang);
+    if (voice) utter.voice = voice;
+    else if (voices.length && lang !== 'en-US') {
+      setMsg('#t2vMsg', `${LANGS[lang]} ki awaz is device par nahi hai. Default awaz bolegi.`, 'warn');
+    }
+
+    utter.onstart = () => setReactor('speaking');
+    utter.onend = () => setReactor('idle');
+    utter.onerror = (event) => {
+      setReactor('idle');
+      if (event.error !== 'interrupted' && event.error !== 'canceled') {
+        setMsg('#t2vMsg', 'Awaz nahi chal saki. Volume check karein.', 'danger');
+      }
+    };
+
+    window.speechSynthesis.cancel();
+    setTimeout(() => window.speechSynthesis.speak(utter), 60);
+    addEntry('text', clean, lang);
+    setMsg('#t2vMsg', `Bol raha hoon (${LANGS[lang]}).`, 'ok');
+  }
+
+  /* ---------- Modes ---------- */
+  function setMode(mode) {
+    $$('[data-mode]').forEach((btn) => btn.setAttribute('aria-pressed', String(btn.dataset.mode === mode)));
+    $('#panel-v2t').hidden = mode !== 'v2t';
+    $('#panel-t2v').hidden = mode !== 't2v';
+    const soon = mode === 's2v' || mode === 'v2s';
+    $('#panel-soon').hidden = !soon;
+    if (soon) {
+      $('#soonTitle').textContent = SOON[mode][0];
+      $('#soonText').textContent = SOON[mode][1];
+    }
+    if (mode !== 'v2t' && listen.on) stopListening();
+  }
+
+  /* ---------- Events and init ---------- */
+  function bindEvents() {
+    $$('[data-mode]').forEach((btn) => btn.addEventListener('click', () => setMode(btn.dataset.mode)));
+    $('#micBtn').addEventListener('click', () => (listen.on ? stopListening() : startListening()));
+    $('#speakBtn').addEventListener('click', () => speak($('#t2vInput').value));
+    $$('[data-phrase]').forEach((btn) => btn.addEventListener('click', () => {
+      $('#t2vInput').value = btn.dataset.phrase;
+      speak(btn.dataset.phrase);
+    }));
+    $('#t2vInput').addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+        event.preventDefault();
+        speak($('#t2vInput').value);
+      }
+    });
+    $('#sos').addEventListener('click', () => speak(SOS_TEXT, 'en-US'));
+    $('#clearLog').addEventListener('click', () => {
+      log = [];
+      saveLog();
+      renderLog();
+    });
+    window.addEventListener('resize', fitCanvas);
+  }
+
+  function init() {
+    loadLog();
+    renderLog();
+    fitCanvas();
+    setReactor('idle');
+    bindEvents();
+    setMode('v2t');
+    if (!SR) setMsg('#v2tMsg', 'Live listening Chrome ya Edge mein chalti hai.', 'warn');
+    requestAnimationFrame(loop);
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>

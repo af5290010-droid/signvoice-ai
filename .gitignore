@@ -1,0 +1,9 @@
+.DS_Store
+Thumbs.db
+venv/
+__pycache__/
+data/
+models/words_100.npz
+models/words_model.h5
+.vscode/*
+!.vscode/extensions.json
